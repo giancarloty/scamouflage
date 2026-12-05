@@ -430,11 +430,26 @@ class _InboxViewState extends State<InboxView> with TickerProviderStateMixin {
   Widget _front(EmailItem e) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(
-        e.fromName,
-        style: captionText(15, color: coal, weight: FontWeight.w800),
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              e.fromName,
+              style: captionText(15, color: coal, weight: FontWeight.w800),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: chipFill,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: stroke, width: 1.3),
+            ),
+            child: Text('🔍 INSPECT', style: typewriter(10, color: coal)),
+          ),
+        ],
       ),
-      const SizedBox(height: 3),
+      const SizedBox(height: 4),
       Text(
         e.subject,
         style: captionText(16, color: coal, weight: FontWeight.w800),
@@ -480,7 +495,22 @@ class _InboxViewState extends State<InboxView> with TickerProviderStateMixin {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('DETAILS', style: typewriter(12, color: coal)),
+        Row(
+          children: [
+            Expanded(
+              child: Text('DETAILS', style: typewriter(12, color: coal)),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: paperWhite,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: stroke, width: 1.3),
+              ),
+              child: Text('↩ MESSAGE', style: typewriter(10, color: coal)),
+            ),
+          ],
+        ),
         const SizedBox(height: 10),
         row('FROM', '${e.fromName} <${e.fromAddress}>'),
         row('REPLIES GO TO', e.replyTo.isEmpty ? 'Same as sender' : e.replyTo),

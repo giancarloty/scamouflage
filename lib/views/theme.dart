@@ -21,8 +21,8 @@ TextStyle titleText(double size, {Color color = parchment}) =>
       fontSize: size,
       fontWeight: FontWeight.w700,
       color: color,
-      letterSpacing: -.7,
-      height: 1.05,
+      letterSpacing: 0.95,
+      height: 1.18,
     );
 TextStyle captionText(
   double size, {

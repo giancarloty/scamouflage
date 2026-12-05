@@ -286,12 +286,16 @@ class ToolChip extends StatelessWidget {
               children: [
                 Text(emoji, style: const TextStyle(fontSize: 16)),
                 const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: captionText(
-                    12.5,
-                    color: coal,
-                    weight: FontWeight.w800,
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: captionText(
+                      12.5,
+                      color: coal,
+                      weight: FontWeight.w800,
+                    ),
                   ),
                 ),
                 if (opened) ...[

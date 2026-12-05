@@ -742,7 +742,7 @@ class GameEngine extends ChangeNotifier {
   void recordArcadeCase(String signature) {
     arcadeHistory.remove(signature);
     arcadeHistory.add(signature);
-    if (arcadeHistory.length > 15) arcadeHistory.removeAt(0);
+    if (arcadeHistory.length > 36) arcadeHistory.removeAt(0);
     _save();
   }
 

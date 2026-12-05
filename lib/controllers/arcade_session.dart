@@ -74,14 +74,32 @@ class ArcadeSession {
         .where((mode) => recentModes.isEmpty || mode != recentModes.last)
         .toList();
     final pool = candidates.isEmpty ? unlocked : candidates;
-    final fresh = pool.where((mode) => !recentModes.contains(mode)).toList();
+    // Cycle through every unlocked minigame before repeating any mode.
+    final window = max(1, unlocked.length - 1);
+    final recentWindow = recentModes.length > window
+        ? recentModes.sublist(recentModes.length - window)
+        : recentModes;
+    final fresh = pool.where((mode) => !recentWindow.contains(mode)).toList();
     return generator.pick(fresh.isNotEmpty ? fresh : pool);
   }
 
   void _deal() {
     final kind = _chooseMode();
     final blockedFamilies = <String>{};
-    if (kind != ArcadeMode.inbox) {
+    if (kind == ArcadeMode.inbox) {
+      // Forward the most recent Inbox Sprint email batches (with the trailing
+      // signature hash stripped) so unseen email templates rotate first.
+      for (final signature in {...history, ...signatures}.toList().reversed) {
+        if (signature.startsWith('inbox:')) {
+          final raw = signature.substring('inbox:'.length);
+          final colon = raw.indexOf(':');
+          blockedFamilies.add(
+            'inbox:${colon == -1 ? raw : raw.substring(0, colon)}',
+          );
+          if (blockedFamilies.length >= 6) break;
+        }
+      }
+    } else {
       // Avoid every template already dealt in this run while another exists.
       // Once a mode's templates are exhausted, the generator falls back to
       // fresh, content-distinct cases instead of repeating an answered case.
@@ -131,7 +149,9 @@ class ArcadeSession {
     signatures.add(current.signature);
     onCaseGenerated?.call(current.signature);
     recentModes.add(kind);
-    if (recentModes.length > 4) recentModes.removeAt(0);
+    if (recentModes.length > ArcadeMode.values.length - 1) {
+      recentModes.removeAt(0);
+    }
   }
 
   int get totalAnswered => round;

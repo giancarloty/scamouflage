@@ -192,14 +192,22 @@ class ArcadeGenerator {
         if (mode != ArcadeMode.clip || clipScenarioAllowed(i, difficulty)) i,
     ];
     // Inbox generates whole batches rather than selecting a single template,
-    // so it is intentionally not subject to family exclusion.
+    // so family filtering is handled inside buildInbox.
     final unseen = mode == ArcadeMode.inbox
         ? all
         : all
               .where((i) => !excludeFamilies.contains(_familyAt(mode, i)))
               .toList();
     final candidates = unseen.where((i) => !triedIndices.contains(i)).toList();
-    final pool = candidates.isEmpty ? all : candidates;
+    // When every family in the pool has been seen, keep a short cooldown on the
+    // most recently played families so wrap-around never repeats back-to-back.
+    final recentCooldown = excludeFamilies.toList().reversed.take(2).toSet();
+    final cooldownFiltered = all
+        .where((i) => !recentCooldown.contains(_familyAt(mode, i)))
+        .toList();
+    final pool = candidates.isNotEmpty
+        ? candidates
+        : (cooldownFiltered.isNotEmpty ? cooldownFiltered : all);
     if (scenarioIsBad(mode, 0) == null) return pick(pool);
     final wantBad = random.nextDouble() < badShare;
     final matched = pool
@@ -213,6 +221,7 @@ class ArcadeGenerator {
     ArcadeDifficulty d,
     int i, {
     bool tutorial = false,
+    Set<String> excludeFamilies = const {},
     Set<String> excludeThreadChoices = const {},
     Set<String> excludeThreadParts = const {},
   }) => switch (mode) {
@@ -220,7 +229,13 @@ class ArcadeGenerator {
     ArcadeMode.impostor => buildImpostor(gen, d, i),
     ArcadeMode.scamSlam => buildChat(gen, d, i),
     ArcadeMode.rumor => buildRumor(gen, d, i),
-    ArcadeMode.inbox => buildInbox(gen, d, i, count: tutorial ? 3 : null),
+    ArcadeMode.inbox => buildInbox(
+      gen,
+      d,
+      i,
+      count: tutorial ? 3 : null,
+      excludeFamilies: excludeFamilies,
+    ),
     ArcadeMode.comments => buildThread(
       gen,
       d,
@@ -294,6 +309,7 @@ class ArcadeGenerator {
         mode,
         difficulty,
         index,
+        excludeFamilies: excludeFamilies,
         excludeThreadChoices: excludeThreadChoices,
         excludeThreadParts: excludeThreadParts,
       );
@@ -315,6 +331,7 @@ class ArcadeGenerator {
         mode,
         difficulty,
         _chooseScenario(mode, difficulty, badShare),
+        excludeFamilies: excludeFamilies,
         excludeThreadChoices: excludeThreadChoices,
         excludeThreadParts: excludeThreadParts,
       );
@@ -329,6 +346,7 @@ class ArcadeGenerator {
         mode,
         difficulty,
         index,
+        excludeFamilies: excludeFamilies,
         excludeThreadChoices: excludeThreadChoices,
         excludeThreadParts: excludeThreadParts,
       );
@@ -343,6 +361,7 @@ class ArcadeGenerator {
       mode,
       difficulty,
       mode == ArcadeMode.clip ? _chooseScenario(mode, difficulty, badShare) : 0,
+      excludeFamilies: excludeFamilies,
       excludeThreadChoices: excludeThreadChoices,
       excludeThreadParts: excludeThreadParts,
     );

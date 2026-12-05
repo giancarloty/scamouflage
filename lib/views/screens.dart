@@ -50,51 +50,98 @@ class _GameScreensState extends State<GameScreens> {
     setState(() {});
     if (g.ready && !g.mascotIntroduced && !mascotIntroScheduled) {
       mascotIntroScheduled = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _welcomeMascot());
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _showQuickTour(firstLaunch: true),
+      );
     }
   }
 
-  Future<void> _welcomeMascot() async {
-    if (!mounted || !g.ready || g.mascotIntroduced) return;
-    await g.introduceMascot();
-    if (!mounted || view != GameView.home) return;
+  Future<void> _showQuickTour({bool firstLaunch = false}) async {
+    if (!mounted || !g.ready) return;
+    if (firstLaunch && (g.mascotIntroduced || view != GameView.home)) return;
+    var dontShowAgain = true;
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => Dialog(
-        backgroundColor: deskBlue,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-          side: const BorderSide(color: mustard, width: 3),
-        ),
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(22),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => Dialog(
+          backgroundColor: deskBlue,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: const BorderSide(color: mustard, width: 3),
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                MascotAvatar(game: g, size: 142),
+                MascotAvatar(game: g, size: 112),
+                const SizedBox(height: 8),
+                Text('QUICK PLAYER GUIDE', style: titleText(25, color: mustard)),
+                const SizedBox(height: 6),
+                Text(
+                  'Welcome to Scamouflage! Here is how to navigate your desk:',
+                  style: captionText(13.5, color: paperWhite),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 14),
+                _tourRow(
+                  Icons.sports_esports_rounded,
+                  mustard,
+                  'Arcade Minigames',
+                  '7 fast-paced scam challenges—tap Start or the Arcade tab.',
+                ),
+                _tourRow(
+                  Icons.work_history_rounded,
+                  blue,
+                  'Career Shifts',
+                  'Play 6 story shifts in order to earn XP and unlock disguises.',
+                ),
+                _tourRow(
+                  Icons.favorite_rounded,
+                  coral,
+                  'Hearts = Your Lives',
+                  'Wrong calls cost 1 heart. Keep at least 1 heart to finish a run.',
+                ),
+                _tourRow(
+                  Icons.lightbulb_rounded,
+                  mint,
+                  'Lightbulb = Clue Hint',
+                  'Tap the yellow Hint button anytime you need a tip (+1 per 50 XP).',
+                ),
+                const SizedBox(height: 8),
+                InkWell(
+                  onTap: () =>
+                      setDialogState(() => dontShowAgain = !dontShowAgain),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Checkbox(
+                        value: dontShowAgain,
+                        activeColor: mustard,
+                        checkColor: coal,
+                        onChanged: (v) =>
+                            setDialogState(() => dontShowAgain = v ?? true),
+                      ),
+                      Text(
+                        "Don't show this again on startup",
+                        style: captionText(13, color: parchment),
+                      ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 10),
-                Text('MEET CHAMELEO!', style: titleText(27, color: mustard)),
-                const SizedBox(height: 9),
-                Text(
-                  'Uy, welcome! I\'m ChameLeo, your fact-checking chameleon. '
-                  'Catch scams, earn XP, and unlock my disguises and nicknames!',
-                  style: captionText(14, color: paperWhite),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Tap Arcade for minigames or Shifts for the story campaign.',
-                  style: captionText(13, color: blue),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 18),
                 SizedBox(
                   width: double.infinity,
                   child: GameButton(
-                    'LET\'S INVESTIGATE!',
-                    onTap: () => Navigator.pop(dialogContext),
+                    "LET'S INVESTIGATE!",
+                    onTap: () async {
+                      if (dontShowAgain && !g.mascotIntroduced) {
+                        await g.introduceMascot();
+                      }
+                      if (dialogContext.mounted) Navigator.pop(dialogContext);
+                    },
                     icon: Icons.rocket_launch_rounded,
                   ),
                 ),
@@ -102,6 +149,36 @@ class _GameScreensState extends State<GameScreens> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _tourRow(IconData icon, Color color, String title, String desc) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: midnight,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: deskLight),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: color, size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: captionText(13.5, color: color, weight: FontWeight.w800),
+                ),
+                Text(desc, style: captionText(12, color: paperWhite)),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -404,7 +481,7 @@ class _GameScreensState extends State<GameScreens> {
 
   Widget _home() {
     return _page([
-      Row(
+     Row(
         children: [
           Expanded(
             child: FittedBox(
@@ -419,12 +496,12 @@ class _GameScreensState extends State<GameScreens> {
             ),
           ),
           IconButton(
-            tooltip: 'Play menu music',
+            tooltip: 'Quick player guide',
             onPressed: () {
-              GameAudio.instance.enter(MusicScene.menu);
-              GameAudio.instance.cue(GameCue.choose);
+              GameAudio.instance.cue(GameCue.tap);
+              _showQuickTour();
             },
-            icon: const Icon(Icons.music_note_rounded, color: mint),
+            icon: const Icon(Icons.help_outline_rounded, color: mustard),
           ),
           IconButton(
             onPressed: _settings,
