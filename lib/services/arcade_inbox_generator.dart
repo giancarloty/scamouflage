@@ -512,7 +512,13 @@ EmailItem _make(Gen g, _E e, Map<String, String> s) {
   );
 }
 
-ArcadeCase buildInbox(Gen g, ArcadeDifficulty d, int index, {int? count}) {
+ArcadeCase buildInbox(
+  Gen g,
+  ArcadeDifficulty d,
+  int index, {
+  int? count,
+  Set<String> excludeFamilies = const {},
+}) {
   final n =
       count ??
       switch (d.profile.reasoningLevel) {
@@ -537,6 +543,26 @@ ArcadeCase buildInbox(Gen g, ArcadeDifficulty d, int index, {int? count}) {
     'amt': g.pick(['250', '1,500', '5,000']),
     'id': '${g.id()}',
   };
+  // Extract email families seen in recent Inbox Sprint batches so unseen
+  // templates are exhausted first before any email repeats.
+  final recentEmailFamilies = <String>{
+    for (final entry in excludeFamilies)
+      if (entry.startsWith('inbox:'))
+        ...entry.substring('inbox:'.length).split(','),
+  };
+
+  List<_E> pickFreshFirst(List<_E> source, int amount) {
+    if (amount <= 0 || source.isEmpty) return const [];
+    final unseen = source
+        .where((e) => !recentEmailFamilies.contains(e.family))
+        .toList();
+    if (unseen.length >= amount) return g.sample(unseen, amount);
+    final seen = source
+        .where((e) => recentEmailFamilies.contains(e.family))
+        .toList();
+    return [...g.shuffled(unseen), ...g.sample(seen, amount - unseen.length)];
+  }
+
   // Beyond the tutorial, a batch may be all genuine or all spam.
   // This prevents players from using "there must be one of each" to win.
   final mixedTutorial = count != null;
@@ -546,13 +572,14 @@ ArcadeCase buildInbox(Gen g, ArcadeDifficulty d, int index, {int? count}) {
       ? g.pick([0, n])
       : g.between(1, n - 1);
   List<_E> sample(List<_E> pool, int amount, Set<String> anchorFamilies) {
-    if (!hard || amount == 0) return g.sample(pool, amount);
+    if (amount == 0) return const [];
+    if (!hard) return pickFreshFirst(pool, amount);
     final anchors = pool
         .where((e) => anchorFamilies.contains(e.family))
         .toList();
-    final anchor = g.pick(anchors);
+    final anchor = pickFreshFirst(anchors, 1).first;
     final rest = pool.where((e) => e.family != anchor.family).toList();
-    return [anchor, ...g.sample(rest, amount - 1)];
+    return [anchor, ...pickFreshFirst(rest, amount - 1)];
   }
 
   final chosenSpam = sample(_spam, spamCount, _hardSpamFamilies);

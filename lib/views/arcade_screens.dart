@@ -132,13 +132,17 @@ class _ArcadeHubState extends State<ArcadeHub> {
       ),
       const SizedBox(width: 4),
       Expanded(
-        child: Text(
-          title,
-          style: titleText(23, color: mustard),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            title,
+            style: titleText(23, color: mustard),
+            maxLines: 1,
+          ),
         ),
       ),
+      const SizedBox(width: 4),
       IconButton(
         tooltip: 'Investigator profile and unlockables',
         icon: const Icon(Icons.workspace_premium_rounded, color: mint),
@@ -438,14 +442,14 @@ class _ArcadeHubState extends State<ArcadeHub> {
       final unlocked = widget.game.careerXp >= mode.unlockXp;
       final color = modeColors[mode.index];
       return Padding(
-        padding: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.only(bottom: 12),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
             onTap: () => unlocked ? _begin(mode) : _showLocked(mode),
             borderRadius: BorderRadius.circular(18),
             child: Container(
-              padding: const EdgeInsets.all(13),
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 16),
               decoration: BoxDecoration(
                 color: deskBlue,
                 borderRadius: BorderRadius.circular(18),
@@ -469,7 +473,7 @@ class _ArcadeHubState extends State<ArcadeHub> {
                       style: const TextStyle(fontSize: 27),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -481,13 +485,13 @@ class _ArcadeHubState extends State<ArcadeHub> {
                             color: unlocked ? paperWhite : parchment,
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 8),
                         Text(
                           unlocked
                               ? mode.subtitle
                               : 'UNLOCK AT ${mode.unlockXp} CAREER XP',
                           style: captionText(
-                            12,
+                            12.5,
                             color: unlocked ? paperWhite : mustard,
                           ),
                         ),
@@ -892,20 +896,38 @@ class _ArcadeHubState extends State<ArcadeHub> {
     final status = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.favorite_rounded, color: coal, size: 0),
-        for (var i = 0; i < difficulty.startingHearts && !s.firstDay; i++)
-          Icon(
-            i < s.hearts
-                ? Icons.favorite_rounded
-                : Icons.favorite_border_rounded,
-            color: coral,
-            size: 16,
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: midnight,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: coral.withValues(alpha: .85), width: 1.4),
           ),
-        if (s.firstDay) ...[
-          const Icon(Icons.favorite_rounded, color: coral, size: 17),
-          Text(' ${s.hearts}', style: captionText(13, color: paperWhite)),
-        ],
-        const SizedBox(width: 9),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < difficulty.startingHearts && !s.firstDay; i++)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 1),
+                  child: Icon(
+                    i < s.hearts
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
+                    color: coral,
+                    size: 18,
+                  ),
+                ),
+              if (s.firstDay) ...[
+                const Icon(Icons.favorite_rounded, color: coral, size: 18),
+                Text(
+                  ' ${s.hearts}',
+                  style: captionText(13, color: paperWhite, weight: FontWeight.w800),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
         Text('${s.score} XP', style: typewriter(11, color: mustard)),
         if (s.streak >= 2)
           Text('  🔥${s.streak}', style: captionText(13, color: paperWhite)),
@@ -990,17 +1012,26 @@ class _ArcadeHubState extends State<ArcadeHub> {
     );
   }
 
-  Widget _howTo(ArcadeMode mode) => Row(
-    children: [
-      Text(mode.emoji, style: const TextStyle(fontSize: 18)),
-      const SizedBox(width: 8),
-      Expanded(
-        child: Text(
-          mode.how,
-          style: captionText(13.5, color: paperWhite, weight: FontWeight.w700),
+ Widget _howTo(ArcadeMode mode) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+    decoration: BoxDecoration(
+      color: deskBlue,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: accent.withValues(alpha: .8), width: 1.4),
+    ),
+    child: Row(
+      children: [
+        Text(mode.emoji, style: const TextStyle(fontSize: 18)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            mode.how,
+            style: captionText(13.5, color: paperWhite, weight: FontWeight.w700),
+          ),
         ),
-      ),
-    ],
+      ],
+    ),
   );
 
   Widget _hintPanel(String message) => Container(

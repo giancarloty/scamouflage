@@ -30,6 +30,14 @@ class _AccountPanelState extends State<AccountPanel> {
     super.dispose();
   }
 
+  void _clearFields() {
+    _username.clear();
+    _email.clear();
+    _password.clear();
+    _hidePassword = true;
+    _error = null;
+  }
+
   Future<void> _perform(Future<void> Function() action) async {
     setState(() => _error = null);
     try {
@@ -43,7 +51,7 @@ class _AccountPanelState extends State<AccountPanel> {
     }
   }
 
-  Future<void> _submitForm() => _perform(() {
+  Future<void> _submitForm() => _perform(() async {
     final identifier = _email.text.trim();
     final password = _password.text;
     if (_registerMode) {
@@ -52,16 +60,18 @@ class _AccountPanelState extends State<AccountPanel> {
           password.isEmpty) {
         throw const AuthException('Enter your username, email, and password.');
       }
-      return _auth.register(
+      await _auth.register(
         email: identifier,
         password: password,
         username: _username.text,
       );
+    } else {
+      if (identifier.isEmpty || password.isEmpty) {
+        throw const AuthException('Enter your email or username and password.');
+      }
+      await _auth.signIn(identifier: identifier, password: password);
     }
-    if (identifier.isEmpty || password.isEmpty) {
-      throw const AuthException('Enter your email or username and password.');
-    }
-    return _auth.signIn(identifier: identifier, password: password);
+    if (mounted) setState(_clearFields);
   });
 
   @override
@@ -240,7 +250,7 @@ class _AccountPanelState extends State<AccountPanel> {
         child: TextButton(
           onPressed: () => setState(() {
             _registerMode = !_registerMode;
-            _error = null;
+            _clearFields();
           }),
           child: Text(
             _registerMode
@@ -281,7 +291,13 @@ class _AccountPanelState extends State<AccountPanel> {
           label: const Text('SAVE USERNAME'),
         ),
       ),
-      TextButton(onPressed: _auth.signOut, child: const Text('Sign out')),
+      TextButton(
+        onPressed: () {
+          setState(_clearFields);
+          _auth.signOut();
+        },
+        child: const Text('Sign out'),
+      ),
     ],
   );
 
@@ -343,7 +359,10 @@ class _AccountPanelState extends State<AccountPanel> {
       ),
     );
     if (ok == true) {
-      await _perform(_auth.deleteAccount);
+      await _perform(() async {
+        await _auth.deleteAccount();
+        if (mounted) setState(_clearFields);
+      });
     }
   }
 
@@ -369,20 +388,26 @@ class _AccountPanelState extends State<AccountPanel> {
         style: captionText(13, color: parchment),
       ),
       const SizedBox(height: 12),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           OutlinedButton.icon(
             onPressed: _auth.busy ? null : _showChangeUsernameDialog,
             icon: const Icon(Icons.edit_outlined),
             label: const Text('CHANGE USERNAME'),
           ),
+          const SizedBox(height: 8),
           OutlinedButton.icon(
-            onPressed: _auth.busy ? null : _auth.signOut,
+            onPressed: _auth.busy
+                ? null
+                : () {
+                    setState(_clearFields);
+                    _auth.signOut();
+                  },
             icon: const Icon(Icons.logout_rounded),
             label: const Text('SIGN OUT'),
           ),
+          const SizedBox(height: 14),
           TextButton.icon(
             style: TextButton.styleFrom(foregroundColor: coral),
             onPressed: _auth.busy ? null : _confirmDeleteAccount,

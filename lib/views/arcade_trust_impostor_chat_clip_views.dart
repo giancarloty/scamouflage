@@ -48,9 +48,11 @@ mixin _Inspect<T extends StatefulWidget> on State<T> {
     if (opened.isEmpty) {
       return emptyNote('Nothing checked yet. Tap a check above.');
     }
+    // Render newest-first so the latest clue appears right beneath the chips
+    // without forcing the player to scroll down past older findings.
     return Column(
       children: [
-        for (final id in opened)
+        for (final id in opened.reversed)
           FindingCard(
             emoji: kase.tools.firstWhere((t) => t.id == id).emoji,
             label: kase.tools.firstWhere((t) => t.id == id).label,
@@ -59,6 +61,13 @@ mixin _Inspect<T extends StatefulWidget> on State<T> {
       ],
     );
   }
+
+  Widget notebookHeader() => sectionLabel(
+    'NOTEBOOK',
+    trailing: opened.length > 1
+        ? Text('NEWEST ON TOP', style: typewriter(10.5, color: parchment))
+        : null,
+  );
 
   Widget budgetTag() => Text(
     left > 0 ? '$left CHECK${left == 1 ? '' : 'S'} LEFT' : 'NO CHECKS LEFT',
@@ -105,17 +114,18 @@ class _TrustViewState extends State<TrustView> with _Inspect<TrustView> {
                 : 'Now decide: KEEP or REMOVE.',
           ),
         Paper(
+          padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
                   CircleAvatar(
-                    radius: 19,
+                    radius: 18,
                     backgroundColor: choicePink,
                     child: Text(
                       c.author.isEmpty ? '?' : c.author[0],
-                      style: titleText(18, color: coal),
+                      style: titleText(17, color: coal),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -131,28 +141,44 @@ class _TrustViewState extends State<TrustView> with _Inspect<TrustView> {
                             weight: FontWeight.w800,
                           ),
                         ),
-                        Text(c.handle, style: captionText(12, color: mutedInk)),
+                        const SizedBox(height: 2),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: chipFill,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            c.handle,
+                            style: typewriter(11, color: coal),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                       ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 11),
-              onPaper(c.text, size: 15.5),
-              const SizedBox(height: 11),
+              const SizedBox(height: 8),
+              onPaper(c.text, size: 15),
+              const SizedBox(height: 8),
               CaseMedia(
                 topic: c.imageTopic,
                 caption: c.imageCaption,
-                height: 138,
+                height: 110,
               ),
-              const SizedBox(height: 9),
+              const SizedBox(height: 7),
               Text(c.reactions, style: captionText(12, color: mutedInk)),
             ],
           ),
         ),
         sectionLabel('CHECKS', trailing: budgetTag()),
         chips(coachFirst: widget.tutorial),
-        sectionLabel('NOTEBOOK'),
+        notebookHeader(),
         notebook(),
       ],
       actions: Row(

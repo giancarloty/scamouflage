@@ -74,7 +74,7 @@ extension ArcadeModeInfo on ArcadeMode {
     ArcadeMode.impostor => 'Open both. Compare with the directory.',
     ArcadeMode.scamSlam => 'Read the chat. Pick your reply.',
     ArcadeMode.rumor => 'Solve the puzzle, then lock it in.',
-    ArcadeMode.inbox => 'Swipe left = spam, right = keep.',
+    ArcadeMode.inbox => 'Tap email to flip • Swipe left = spam, right = keep.',
     ArcadeMode.comments => 'Tap rule-breaking comments.',
     ArcadeMode.clip => 'Slide the timeline. Compare cuts.',
   };

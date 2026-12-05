@@ -13,6 +13,62 @@ class Gen {
 
   /// Picks [n] distinct items.
   List<T> sample<T>(List<T> items, int n) => shuffled(items).take(n).toList();
+
+  /// Creates a no-repeat shuffle bag backed by this generator's [Random].
+  VarietySelector<T> bag<T>(
+    Iterable<T> items, {
+    String Function(T)? categoryOf,
+    int categoryCooldown = 2,
+  }) =>
+      VarietySelector<T>(
+        items,
+        categoryOf: categoryOf,
+        categoryCooldown: categoryCooldown,
+        rng: r,
+      );
+}
+
+/// Shuffle-bag selector that exhausts unseen items before reshuffling and
+/// avoids repeating the same [categoryOf] within [categoryCooldown] picks.
+class VarietySelector<T> {
+  final List<T> _pool;
+  final String Function(T)? categoryOf;
+  final int categoryCooldown;
+  final Gen _gen;
+
+  final List<T> _bag = [];
+  final List<String> _recentCategories = [];
+
+  VarietySelector(
+    Iterable<T> items, {
+    this.categoryOf,
+    this.categoryCooldown = 2,
+    Random? rng,
+  })  : _pool = items.toList(),
+        _gen = Gen(rng ?? Random());
+
+  T next() {
+    if (_bag.isEmpty) {
+      _bag.addAll(_gen.shuffled(_pool));
+    }
+
+    final catFn = categoryOf;
+    final idx = catFn == null
+        ? -1
+        : _bag.indexWhere(
+            (item) => !_recentCategories.contains(catFn(item)),
+          );
+    final chosen = idx != -1 ? _bag.removeAt(idx) : _bag.removeLast();
+
+    if (catFn != null && categoryCooldown > 0) {
+      final cat = catFn(chosen);
+      _recentCategories.add(cat);
+      if (_recentCategories.length > categoryCooldown) {
+        _recentCategories.removeAt(0);
+      }
+    }
+    return chosen;
+  }
 }
 
 /// Fictional content pools. No real people, parties or live websites.
