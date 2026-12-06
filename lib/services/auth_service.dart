@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'backend_client.dart';
+import 'leaderboard_service.dart';
 
 /// A message that is safe to show directly to the player.
 class AuthException implements Exception {
@@ -200,6 +201,7 @@ class AuthService extends ChangeNotifier {
           'newUsername': name,
         });
         username = (res['username'] ?? name).toString();
+        LeaderboardService.instance.notifyChanged();
       } on BackendException catch (e) {
         throw AuthException(e.message);
       }
@@ -212,6 +214,7 @@ class AuthService extends ChangeNotifier {
     await _run(() async {
       try {
         await BackendClient.instance.post('/api/deleteAccount', {});
+        LeaderboardService.instance.notifyChanged();
       } on BackendException catch (e) {
         throw AuthException(e.message);
       }
