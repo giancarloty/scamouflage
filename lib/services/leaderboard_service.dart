@@ -41,6 +41,10 @@ class LeaderboardService {
 
   static const int topN = 50;
 
+  /// Incremented whenever leaderboard entries change (rename, delete, new score).
+  final ValueNotifier<int> revision = ValueNotifier<int>(0);
+  void notifyChanged() => revision.value++;
+
   FirebaseFirestore get _db => FirebaseFirestore.instance;
 
   static String modeKey(ArcadeMode? mode) => mode?.name ?? 'mix';
@@ -109,6 +113,7 @@ class LeaderboardService {
         'correct': correct,
         'bestStreak': bestStreak,
       });
+      notifyChanged();
     } catch (e) {
       debugPrint('Run was not ranked: $e');
     }

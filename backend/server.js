@@ -273,6 +273,19 @@ app.post(['/api/resolveLogin', '/resolveLogin'], async (req, res) => {
 });
 
 /**
+ * Finds all existing leaderboard entry references for [uid] without needing a collectionGroup index.
+ */
+async function getUserLeaderboardEntryRefs(uid) {
+  const boardRefs = await db.collection('leaderboards').listDocuments();
+  if (!boardRefs.length) return [];
+  const candidateRefs = boardRefs.map((boardRef) =>
+    boardRef.collection('entries').doc(uid),
+  );
+  const snaps = await db.getAll(...candidateRefs);
+  return snaps.filter((snap) => snap.exists).map((snap) => snap.ref);
+}
+
+/**
  * Changes the signed-in user's username while keeping all profile & XP data.
  */
 app.post(['/api/changeUsername', '/changeUsername'], requireUser, async (req, res) => {
@@ -310,15 +323,15 @@ app.post(['/api/changeUsername', '/changeUsername'], requireUser, async (req, re
       );
     });
 
-    // Best-effort update of existing leaderboard entries
-    try {
-      const entries = await db.collectionGroup('entries').where('uid', '==', uid).get();
-      if (!entries.empty) {
-        const batch = db.batch();
-        entries.docs.forEach((doc) => batch.update(doc.ref, { username: newName }));
-        await batch.commit();
-      }
-    } catch (_) {}
+    // Update username across all leaderboards for this user
+    const entryRefs = await getUserLeaderboardEntryRefs(uid);
+    if (entryRefs.length > 0) {
+      const batch = db.batch();
+      entryRefs.forEach((ref) =>
+        batch.update(ref, { username: newName, updatedAt: FieldValue.serverTimestamp() }),
+      );
+      await batch.commit();
+    }
 
     return res.json({ username: newName });
   } catch (err) {
@@ -343,14 +356,13 @@ app.post(['/api/deleteAccount', '/deleteAccount'], requireUser, async (req, res)
     batch.delete(db.collection('rate').doc(uid));
     await batch.commit();
 
-    try {
-      const entries = await db.collectionGroup('entries').where('uid', '==', uid).get();
-      if (!entries.empty) {
-        const lbBatch = db.batch();
-        entries.docs.forEach((doc) => lbBatch.delete(doc.ref));
-        await lbBatch.commit();
-      }
-    } catch (_) {}
+    // Delete this user from all leaderboards
+    const entryRefs = await getUserLeaderboardEntryRefs(uid);
+    if (entryRefs.length > 0) {
+      const lbBatch = db.batch();
+      entryRefs.forEach((ref) => lbBatch.delete(ref));
+      await lbBatch.commit();
+    }
 
     await auth.deleteUser(uid);
     return res.json({ deleted: true });

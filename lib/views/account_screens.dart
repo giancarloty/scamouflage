@@ -222,6 +222,7 @@ class _AccountPanelState extends State<AccountPanel> {
             onPressed: () => setState(() => _hidePassword = !_hidePassword),
           ),
           labelText: 'Password',
+          helperText: _registerMode ? 'At least 6 characters' : null,
           border: const OutlineInputBorder(),
           isDense: true,
         ),
@@ -450,8 +451,14 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
 
   final ScrollController _modeScroll = ScrollController();
 
+  void _onBoardChanged() {
+    if (!mounted) return;
+    _change(() {});
+  }
+
   @override
   void dispose() {
+    LeaderboardService.instance.revision.removeListener(_onBoardChanged);
     _modeScroll.dispose();
     super.dispose();
   }
@@ -459,6 +466,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   @override
   void initState() {
     super.initState();
+    LeaderboardService.instance.revision.addListener(_onBoardChanged);
     _future = _load();
   }
 
