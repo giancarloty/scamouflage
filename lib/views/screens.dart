@@ -9,7 +9,6 @@ import '../services/game_audio.dart';
 import '../models/models.dart';
 import 'mascot.dart';
 import 'theme.dart';
-import '../services/leaderboard_service.dart';
 
 class GameScreens extends StatefulWidget {
   final GameEngine game;
